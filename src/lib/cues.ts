@@ -21,19 +21,19 @@ export type Region = Marker & {
 
 export type LoopTarget =
   | { mode: "off" }
-  | { mode: "follow" }
+  | { mode: "part"; id: string }
   | { mode: "group"; group: string }
 
 const DEFS = [
   {
-    id: "intro",
+    id: "kon",
     at: "0:00",
-    label: "Intro",
+    label: "Kon",
     kind: "section",
     group: null,
     shortcut: null,
     code: null,
-    tone: "intro",
+    tone: "kon",
   },
   {
     id: "blocage-1",
@@ -155,6 +155,16 @@ const DEFS = [
     code: "Equal",
     tone: "break",
   },
+  {
+    id: "end-fade",
+    at: "8:40",
+    label: "end fade out",
+    kind: "section",
+    group: null,
+    shortcut: null,
+    code: null,
+    tone: "fade",
+  },
 ] as const
 
 export const MARKERS: Marker[] = DEFS.map((def) => ({
@@ -246,8 +256,27 @@ export function loopWindow(
   if (target.mode === "group") {
     return groupBounds(regions, target.group)
   }
-  if (!current) return null
-  return { start: current.time, end: current.end, label: current.label }
+  const region = regions.find((item) => item.id === target.id) ?? current
+  if (!region) return null
+  return { start: region.time, end: region.end, label: region.label }
+}
+
+export function regionById(regions: Region[], id: string): Region | null {
+  return regions.find((region) => region.id === id) ?? null
+}
+
+/** Seconds of 3-2-1 before the next mark. Cap 3s; leave 1s of the part audible first. */
+export function countdownLead(length: number): number {
+  return Math.min(3, Math.max(0, length - 1))
+}
+
+export function countdownCue(remaining: number, lead: number): "3" | "2" | "1" | "GO!" | null {
+  if (lead <= 0 || remaining > lead) return null
+  if (remaining <= 0.32) return "GO!"
+  const beat = Math.ceil(remaining)
+  if (beat >= 3) return "3"
+  if (beat === 2) return "2"
+  return "1"
 }
 
 export function markerByShortcut(

@@ -25,12 +25,15 @@ import {
   PIECE,
   VIDEO_SOURCES,
   buildRegions,
+  countdownCue,
+  countdownLead,
   findRegion,
   groupedList,
   loopWindow,
   markerByShortcut,
   nextRegion,
   previousRegion,
+  regionById,
   type LoopTarget,
   type Region,
 } from "@/lib/cues"
@@ -40,7 +43,7 @@ import { cn } from "@/lib/utils"
 const RATES = [0.5, 0.75, 0.9, 1] as const
 const SKIP = 2
 const JUMP_LEAD = 0.2
-const COUNTDOWN_FROM = 12
+const LOOP_WRAP = 0.06
 
 function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
@@ -58,9 +61,12 @@ function readShareParams() {
   const time = parseTimeParam(params.get("t"))
   const loopParam = params.get("loop")
   let loop: LoopTarget = { mode: "off" }
-  if (loopParam === "1" || loopParam === "follow") loop = { mode: "follow" }
-  else if (loopParam === "opening" || loopParam === "break") {
+  if (loopParam === "opening" || loopParam === "break") {
     loop = { mode: "group", group: loopParam }
+  } else if (loopParam === "1" || loopParam === "follow") {
+    loop = { mode: "part", id: "pending" }
+  } else if (loopParam) {
+    loop = { mode: "part", id: loopParam }
   }
   return { time, loop }
 }
@@ -69,8 +75,8 @@ function writeShareParams(loop: LoopTarget, stamp: string) {
   const url = new URL(window.location.href)
   url.searchParams.set("t", stamp)
   if (loop.mode === "off") url.searchParams.delete("loop")
-  else if (loop.mode === "follow") url.searchParams.set("loop", "1")
-  else url.searchParams.set("loop", loop.group)
+  else if (loop.mode === "part" && loop.id !== "pending") url.searchParams.set("loop", loop.id)
+  else if (loop.mode === "group") url.searchParams.set("loop", loop.group)
   window.history.replaceState(null, "", `${url.pathname}?${url.searchParams.toString()}`)
 }
 
@@ -95,12 +101,20 @@ export function PracticePlayer() {
   const src = localSrc ?? VIDEO_SOURCES[sourceIndex] ?? null
   const regions = useMemo(() => buildRegions(MARKERS, duration), [duration])
   const list = useMemo(() => groupedList(regions), [regions])
-  const current = findRegion(regions, currentTime)
+  const pinnedPart = loop.mode === "part" ? regionById(regions, loop.id) : null
+  const current = pinnedPart ?? findRegion(regions, currentTime)
   const upcoming = nextRegion(regions, current)
   const loopRange = loopWindow(regions, current, loop)
-  const untilNext = upcoming ? Math.max(0, upcoming.time - currentTime) : 0
-  const showCountdown = Boolean(upcoming && untilNext <= COUNTDOWN_FROM)
   const remainingHere = current ? Math.max(0, current.end - currentTime) : 0
+  const cueEnd = loopRange?.end ?? current?.end ?? null
+  const cueLength = loopRange
+    ? loopRange.end - loopRange.start
+    : (current?.length ?? 0)
+  const remainingToCue = cueEnd == null ? null : cueEnd - currentTime
+  const transitCue =
+    playing && remainingToCue != null && (loopRange != null || upcoming != null)
+      ? countdownCue(remainingToCue, countdownLead(cueLength))
+      : null
   const canPlay = Boolean(src) && !failed
 
   const liveRef = useRef({ currentTime, current, playing, regions, loopRange })
@@ -146,8 +160,15 @@ export function PracticePlayer() {
 
   const jumpToRegion = useCallback(
     (region: Region, lead = JUMP_LEAD) => {
+      if (loopRef.current.mode === "part") {
+        const next: LoopTarget = { mode: "part", id: region.id }
+        loopRef.current = next
+        setLoop(next)
+        writeShareParams(next, region.at)
+      } else {
+        writeShareParams(loopRef.current, region.at)
+      }
       seek(Math.max(0, region.time - lead), true)
-      writeShareParams(loopRef.current, region.at)
     },
     [seek]
   )
@@ -172,8 +193,14 @@ export function PracticePlayer() {
     writeShareParams(next, stamp)
   }, [])
 
-  const toggleFollowLoop = useCallback(() => {
-    setLoopTarget(loopRef.current.mode === "off" ? { mode: "follow" } : { mode: "off" })
+  const togglePartLoop = useCallback(() => {
+    if (loopRef.current.mode !== "off") {
+      setLoopTarget({ mode: "off" })
+      return
+    }
+    const here = liveRef.current.current
+    if (!here) return
+    setLoopTarget({ mode: "part", id: here.id })
   }, [setLoopTarget])
 
   useEffect(() => {
@@ -195,12 +222,8 @@ export function PracticePlayer() {
     const tick = (now: number) => {
       const time = video.currentTime
       const currentRegions = regionsRef.current
-      const target = loopWindow(
-        currentRegions,
-        findRegion(currentRegions, time),
-        loopRef.current
-      )
-      if (!video.paused && target && time >= target.end - 0.04) {
+      const target = loopWindow(currentRegions, findRegion(currentRegions, time), loopRef.current)
+      if (!video.paused && target && time >= target.end - LOOP_WRAP) {
         video.currentTime = target.start
       }
       if (now - lastUi > 90) {
@@ -238,7 +261,7 @@ export function PracticePlayer() {
           return
         case "KeyL":
           event.preventDefault()
-          toggleFollowLoop()
+          togglePartLoop()
           return
         case "ArrowLeft":
           event.preventDefault()
@@ -281,7 +304,7 @@ export function PracticePlayer() {
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [jumpToRegion, restart, seek, toggleFollowLoop, togglePlay])
+  }, [jumpToRegion, restart, seek, togglePartLoop, togglePlay])
 
   useEffect(() => {
     return () => {
@@ -302,9 +325,19 @@ export function PracticePlayer() {
       setCurrentTime(seekTo)
       pendingSeek.current = null
     }
-    if (shared.loop.mode !== "off") {
+    if (shared.loop.mode === "group") {
       loopRef.current = shared.loop
       setLoop(shared.loop)
+    } else if (shared.loop.mode === "part") {
+      const here =
+        shared.loop.id === "pending"
+          ? findRegion(buildRegions(MARKERS, video.duration || PIECE.durationHint), video.currentTime)
+          : regionById(buildRegions(MARKERS, video.duration || PIECE.durationHint), shared.loop.id)
+      if (here) {
+        const next: LoopTarget = { mode: "part", id: here.id }
+        loopRef.current = next
+        setLoop(next)
+      }
     }
   }
 
@@ -410,31 +443,34 @@ export function PracticePlayer() {
               />
             </label>
           ) : (
-            <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 bg-gradient-to-b from-black/75 to-transparent p-3 sm:p-4">
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b from-black/75 to-transparent p-3 sm:p-4">
               <div>
                 <p className="text-[11px] tracking-widest text-white/55 uppercase">Now</p>
                 <p className="text-xl font-semibold text-white sm:text-2xl">
-                  {current?.label ?? "Intro"}
+                  {current?.label ?? "Kon"}
                 </p>
               </div>
-              {upcoming ? (
+              {upcoming && loop.mode !== "part" ? (
                 <div className="text-right">
-                  <p className="text-[11px] tracking-widest text-white/55 uppercase">
-                    {showCountdown ? "Coming" : "Next"}
-                  </p>
-                  <p
-                    className={cn(
-                      "text-sm font-medium sm:text-base",
-                      showCountdown ? "text-signal" : "text-white/80"
-                    )}
-                  >
+                  <p className="text-[11px] tracking-widest text-white/55 uppercase">Next</p>
+                  <p className="text-sm font-medium text-white/80 sm:text-base">
                     {upcoming.label}
-                    {showCountdown ? ` · ${formatStamp(untilNext)}` : null}
                   </p>
                 </div>
               ) : null}
             </div>
           )}
+
+          {transitCue ? (
+            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+              <p
+                key={transitCue}
+                className="text-7xl font-black tracking-tight text-red-500 drop-shadow-[0_2px_18px_rgba(0,0,0,0.85)] sm:text-8xl"
+              >
+                {transitCue}
+              </p>
+            </div>
+          ) : null}
         </section>
 
         <FormMap
@@ -458,12 +494,11 @@ export function PracticePlayer() {
               <p className="font-mono text-sm text-muted-foreground">
                 {current
                   ? `${current.at}–${formatStamp(current.end)} · ${formatStamp(remainingHere)} left`
-                  : "Before 2:15"}
+                  : "—"}
               </p>
               {upcoming ? (
-                <p className={cn("mt-3 text-sm", showCountdown ? "text-signal" : "text-muted-foreground")}>
-                  Next {upcoming.label}
-                  {showCountdown ? ` in ${formatStamp(untilNext)}` : ` at ${upcoming.at}`}
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Next {upcoming.label} at {upcoming.at}
                 </p>
               ) : (
                 <p className="mt-3 text-sm text-muted-foreground">End of the sequence</p>
@@ -494,7 +529,7 @@ export function PracticePlayer() {
                 type="button"
                 variant={looping ? "default" : "outline"}
                 disabled={!canPlay}
-                onClick={toggleFollowLoop}
+                onClick={togglePartLoop}
                 aria-pressed={looping}
               >
                 <Repeat className="size-4" />

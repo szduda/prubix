@@ -101,7 +101,7 @@
   kbd {
     @apply inline-flex min-w-5 items-center justify-center rounded border border-border bg-muted px-1 font-mono text-[10px] font-semibold text-foreground;
   }
-  [data-tone="intro"] {
+  [data-tone="kon"] {
     --seg: 210 210 208;
   }
   [data-tone="opening"] {
@@ -124,5 +124,8 @@
   }
   [data-tone="break"] {
     --seg: 248 113 113;
+  }
+  [data-tone="fade"] {
+    --seg: 148 163 184;
   }
 }

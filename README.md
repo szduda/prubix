@@ -9,13 +9,13 @@ Not a setlist app. One piece, labelled once, looped until it sits.
 The strip under the video is the **form**, drawn to scale. A 3-second blocage is a sliver; Demosoni Kelen is a slab. That is the point: you see how the suite is actually glued, not a row of equal buttons.
 
 - Click a block (or press `1`–`0`, `-`, `=`) to jump there.
-- **Loop** repeats whichever region you are in, and follows you when you jump (AutoLoop).
+- **Loop** repeats the part you are in when you press it, until you toggle it off. Clicking another part while loop is on moves the loop there.
 - **Loop all** on Opening hits or Break pins the whole phrase group — useful for the 4-part break.
 - **Again** (`Enter`) restarts the looped range, or the current region if loop is off.
-- From 12 seconds before the next mark, **Coming** counts down so you can prepare the transition.
+- In the last 3 seconds of a part (or less, if the part is short), red **3 · 2 · 1 · GO!** sits on the video.
 - Speed is `0.5×` / `0.75×` / `0.9×` / `1×`. `,` and `.` step it.
 
-Share a moment with `?t=8:11`. Add `&loop=1` to open with AutoLoop, or `&loop=break` to loop the whole break.
+Share a moment with `?t=8:11`. Add `&loop=gbada-2` to open looping that part, or `&loop=break` to loop the whole break.
 
 ## Video
 
