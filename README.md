@@ -62,6 +62,6 @@ Import **https://github.com/szduda/prubix**. The video is already a public Blob 
 
 Times, labels, and phrase groups live in `src/lib/cues.ts`.
 
-- **section** — a groove you sit in (Demosoni, Bolokonondo, Gbada)
+- **section** — a groove you sit in (Demosoni, Konowoulen, Bolokonondo, Gbada)
 - **phrase** — a short hit or break
 - **group** — Opening hits and Break can be looped as a unit

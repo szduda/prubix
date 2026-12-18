@@ -110,6 +110,9 @@
   [data-tone="demosoni"] {
     --seg: 94 234 212;
   }
+  [data-tone="konowoulen"] {
+    --seg: 163 230 53;
+  }
   [data-tone="bolo"] {
     --seg: 125 211 252;
   }
