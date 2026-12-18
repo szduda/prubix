@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Grok Build uploads this folder separately from git.
 public/__cursor/assets/
+
+# Rehearsal video lives on Vercel Blob, not in git.
+*.mp4

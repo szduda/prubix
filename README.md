@@ -17,18 +17,17 @@ The strip under the video is the **form**, drawn to scale. A 3-second blocage is
 
 Share a moment with `?t=8:11`. Add `&loop=1` to open with AutoLoop, or `&loop=break` to loop the whole break.
 
-## Add the video
+## Video
 
-HTML5 video, not YouTube — seeking has to be immediate.
+HTML5 video, not YouTube — seeking has to be immediate. The file is **not in git**.
 
-Put the file at **`public/media/kon.mp4`**. Until then, drop a file onto the player.
+The player loads this public Vercel Blob URL:
 
-Optional:
+https://ubxdngob02j7oa8l.public.blob.vercel-storage.com/dunumba-jam.mp4
 
-- `public/__cursor/assets/kon.mp4` for Grok Build asset hosting
-- `NEXT_PUBLIC_VIDEO_URL` for a Blob/CDN URL on Vercel
+Replace it by uploading a new object and either editing `VIDEO_BLOB_URL` in `src/lib/cues.ts` or setting `NEXT_PUBLIC_VIDEO_URL` on Vercel.
 
-Those `.mp4` paths are gitignored. Copy the file onto the machine that builds, or host it and set the env var.
+Until the Blob URL answers, drop a file onto the player, or put a copy at `public/media/kon.mp4` for local work.
 
 ## Run
 
@@ -41,6 +40,10 @@ npm run dev
 npm run build
 npm start
 ```
+
+## Deploy on Vercel
+
+Import **https://github.com/szduda/prubix**. The video is already a public Blob URL in `src/lib/cues.ts`, so you do not need a Blob token or `NEXT_PUBLIC_VIDEO_URL` for the first deploy. Do not commit the `.mp4`.
 
 ## Shortcuts
 

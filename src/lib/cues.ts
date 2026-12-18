@@ -167,8 +167,13 @@ export const GROUPS: { id: string; label: string }[] = [
   { id: "break", label: "Break" },
 ]
 
+/** Public Vercel Blob URL. Override with NEXT_PUBLIC_VIDEO_URL if you replace the file. */
+export const VIDEO_BLOB_URL =
+  "https://ubxdngob02j7oa8l.public.blob.vercel-storage.com/dunumba-jam.mp4"
+
 export const VIDEO_SOURCES = [
   process.env.NEXT_PUBLIC_VIDEO_URL,
+  VIDEO_BLOB_URL,
   "/media/kon.mp4",
   "/__cursor/assets/kon.mp4",
 ].filter((src): src is string => Boolean(src))
