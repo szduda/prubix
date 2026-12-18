@@ -378,9 +378,12 @@ export function PracticePlayer() {
           ) : null}
 
           {src && !ready && !failed ? (
-            <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-black/70 text-center">
-              <p className="text-lg font-medium text-white">Loading Kon</p>
-              <p className="text-sm text-white/60">from Vercel Blob</p>
+            <div
+              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/70"
+              role="status"
+              aria-label="Loading"
+            >
+              <span className="size-10 animate-spin rounded-full border-2 border-white/20 border-t-white" />
             </div>
           ) : null}
 
@@ -390,8 +393,7 @@ export function PracticePlayer() {
               <div className="space-y-1">
                 <p className="text-lg font-medium">Add the rehearsal video</p>
                 <p className="max-w-sm text-sm text-muted-foreground">
-                  The player loads Kon from Vercel Blob. If that URL is down, drop a local{" "}
-                  <span className="font-mono text-foreground">.mp4</span> here.
+                  Drop it here, or choose a file.
                 </p>
               </div>
               <span className="rounded-full bg-signal px-4 py-1.5 text-sm font-medium text-signal-foreground">
